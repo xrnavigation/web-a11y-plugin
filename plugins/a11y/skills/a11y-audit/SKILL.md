@@ -20,7 +20,7 @@ Pick the right tool for the situation:
 
 | Situation | Tool | Why |
 |---|---|---|
-| Quick audit of a URL | `@axe-core/cli` | Fast, reliable, JSON output, exit code for CI |
+| Quick audit of a URL | `@axe-core/cli` | Fast, reliable, JSON output, exit code for CI with `--exit` |
 | Single page with custom config | `pa11y` | Flexible runners, threshold control, multiple output formats |
 | Multi-page CI sweep | `pa11y-ci` | Sitemap support, concurrent scanning, CI-native |
 | Accessibility score tracking | `lighthouse` | 0-100 score, trend tracking, holistic view |
@@ -69,8 +69,24 @@ axe https://example.com --disable color-contrast
 
 ### Exit Codes
 
-- **0** — No violations found
-- **1** — Violations found or error
+By default `axe` exits 0 even when it finds violations. Pass `--exit` to make violations fail the command:
+
+```bash
+# Fail a CI step on violations
+axe https://example.com --exit
+
+# Fail on violations and keep the JSON
+axe https://example.com --exit --save report.json --dir ./results
+```
+
+- **0** — No violations found, or violations found without `--exit`
+- **1** — Violations found with `--exit`, or an error
+- **2** — Script timeout, or ChromeDriver does not match Chrome
+
+Two traps:
+
+- **`--stdout` cancels `--exit`.** With both flags, the command exits 0 even when there are violations. Use `--save` when you need JSON and a failing exit code.
+- **An unreachable URL may not be reported as an error.** `axe` can scan the browser's own error page instead. Confirm the server is up before scanning, and check that the `url` field in the JSON results is your page, not `chrome-error://chromewebdata/`.
 
 ### Parse JSON Results
 
